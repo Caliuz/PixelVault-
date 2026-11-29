@@ -1,11 +1,24 @@
-﻿import { Link } from 'react-router-dom';
+﻿import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 export default function Footer() {
+  const [secondaryLogoError, setSecondaryLogoError] = useState(false);
+
   return (
     <footer className="bg-[#090E20] border-t border-slate-800/80 mt-20">
       <div className="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-3 gap-8 text-xs text-slate-400">
         <div>
-          <h3 className="text-white font-bold text-base mb-1">PixelVault</h3>
+          <div className="flex items-center gap-2.5 mb-1">
+            {!secondaryLogoError && (
+              <img
+                src="/logo-secundaria.png"
+                alt="Logo secundária PixelVault"
+                onError={() => setSecondaryLogoError(true)}
+                className="h-6 w-auto object-contain"
+              />
+            )}
+            <h3 className="text-white font-bold text-base">PixelVault</h3>
+          </div>
           <p>Seu próximo nível começa aqui.</p>
           <div className="flex flex-wrap gap-4 mt-4 text-slate-500">
             <Link to="/" className="hover:text-slate-300">Privacidade</Link>

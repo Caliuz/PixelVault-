@@ -1,7 +1,14 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { PRODUCTS } from '../data/mockProducts';
+import { apiRequest } from '../services/api';
 import ProductCard from '../components/ProductCard';
+
+const CATEGORIA_MAP = {
+  'Computadores': 'computador',
+  'Hardware': 'hardware',
+  'Periféricos': 'periferico',
+  'Jogos Digitais': 'jogo_digital',
+};
 
 export default function Catalogo({
   searchTerm,
@@ -9,21 +16,73 @@ export default function Catalogo({
   setSelectedCategory,
   onlyOffers,
   setOnlyOffers,
-  onAddToCart
+  onAddToCart,
 }) {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [ordenacao, setOrdenacao] = useState('relevantes');
+  const [pagina, setPagina] = useState(1);
+  const [totalPaginas, setTotalPaginas] = useState(1);
 
-  const filteredProducts = PRODUCTS.filter((item) => {
-    const matchesSearch =
-      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.specs.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCat =
-      selectedCategory === 'Todos os produtos' || item.category === selectedCategory;
-    const matchesStatus =
-      statusFilter === 'all' || (statusFilter === 'inStock' && item.inStock);
-    const matchesOffers = !onlyOffers || Boolean(item.discount);
-    return matchesSearch && matchesCat && matchesStatus && matchesOffers;
-  });
+  useEffect(() => {
+    setPagina(1);
+  }, [searchTerm, selectedCategory, statusFilter, onlyOffers]);
+
+  useEffect(() => {
+    let ativo = true;
+
+    async function carregarProdutos() {
+      setLoading(true);
+      setErro('');
+
+      try {
+        const params = new URLSearchParams();
+        params.set('pagina', String(pagina));
+        params.set('limite', '8');
+
+        if (searchTerm.trim()) {
+          params.set('busca', searchTerm.trim());
+        }
+
+        const catEnum = CATEGORIA_MAP[selectedCategory];
+        if (selectedCategory !== 'Todos os produtos' && catEnum) {
+          params.set('categoria', catEnum);
+        }
+
+        if (statusFilter === 'inStock') {
+          params.set('status', 'disponivel');
+        }
+
+        const data = await apiRequest(`/produtos?${params.toString()}`);
+        if (!ativo) return;
+
+        let lista = data.produtos || [];
+        if (onlyOffers) {
+          lista = lista.filter((p) => Number(p.estoque ?? 0) > 0);
+        }
+
+        if (ordenacao === 'menor_preco') {
+          lista = [...lista].sort((a, b) => Number(a.preco) - Number(b.preco));
+        } else if (ordenacao === 'maior_preco') {
+          lista = [...lista].sort((a, b) => Number(b.preco) - Number(a.preco));
+        }
+
+        setProducts(lista);
+        setTotalPaginas(data.paginacao?.totalPaginas || 1);
+      } catch (err) {
+        if (ativo) setErro(err.message || 'Erro ao carregar produtos.');
+      } finally {
+        if (ativo) setLoading(false);
+      }
+    }
+
+    carregarProdutos();
+    return () => {
+      ativo = false;
+    };
+  }, [searchTerm, selectedCategory, statusFilter, onlyOffers, ordenacao, pagina]);
 
   return (
     <main className="max-w-7xl mx-auto px-4 pt-6">
@@ -36,7 +95,7 @@ export default function Catalogo({
             Seu próximo nível começa com um upgrade.
           </h1>
           <p className="text-sm text-slate-400 mt-3">
-            Até 25% OFF + 10% de desconto no Pix.
+            10% de desconto no Pix em todo o catálogo.
           </p>
           <div className="mt-6">
             <button
@@ -64,15 +123,15 @@ export default function Catalogo({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
           <div>
             <h2 className="text-2xl font-bold text-white">
-              {onlyOffers ? "Ofertas da Semana" : "Encontre seu próximo upgrade"}
+              {onlyOffers ? 'Ofertas da Semana' : 'Encontre seu próximo upgrade'}
             </h2>
             <p className="text-xs text-slate-400 mt-1">
               {onlyOffers
-                ? "Descontos selecionados + 10% OFF extra no Pix."
-                : "Performance para jogar. Liberdade para escolher."}
+                ? 'Produtos disponíveis com 10% OFF no Pix.'
+                : 'Performance para jogar. Liberdade para escolher.'}
             </p>
           </div>
-          <span className="text-xs text-slate-400">{filteredProducts.length} produtos encontrados</span>
+          <span className="text-xs text-slate-400">{products.length} produtos exibidos</span>
         </div>
 
         <div className="bg-[#0E1630] border border-slate-800/80 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end mb-8">
@@ -108,10 +167,14 @@ export default function Catalogo({
 
           <div>
             <label className="block text-[11px] text-slate-400 mb-1.5">Ordenar por</label>
-            <select className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#0044FF]">
-              <option>Mais relevantes</option>
-              <option>Menor preço</option>
-              <option>Maior desconto</option>
+            <select
+              value={ordenacao}
+              onChange={(e) => setOrdenacao(e.target.value)}
+              className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#0044FF]"
+            >
+              <option value="relevantes">Mais recentes</option>
+              <option value="menor_preco">Menor preço</option>
+              <option value="maior_preco">Maior preço</option>
             </select>
           </div>
 
@@ -120,6 +183,7 @@ export default function Catalogo({
               setSelectedCategory('Todos os produtos');
               setStatusFilter('all');
               setOnlyOffers(false);
+              setOrdenacao('relevantes');
             }}
             className="w-full bg-[#162144] hover:bg-[#1E2C59] text-slate-200 text-xs font-medium py-2 px-4 rounded-lg border border-slate-700/60 transition cursor-pointer"
           >
@@ -127,11 +191,44 @@ export default function Catalogo({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} onAddToCart={onAddToCart} />
-          ))}
-        </div>
+        {loading && <p className="text-xs text-slate-400 py-8">Carregando produtos...</p>}
+        {!loading && erro && <p className="text-xs text-rose-400 py-8">{erro}</p>}
+
+        {!loading && !erro && products.length === 0 && (
+          <p className="text-xs text-slate-400 py-8">Nenhum produto encontrado para esse filtro.</p>
+        )}
+
+        {!loading && !erro && products.length > 0 && (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} onAddToCart={onAddToCart} />
+              ))}
+            </div>
+
+            {totalPaginas > 1 && (
+              <div className="flex justify-center items-center gap-3 mt-8 text-xs">
+                <button
+                  disabled={pagina <= 1}
+                  onClick={() => setPagina((p) => p - 1)}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#131C3A] text-slate-200 disabled:opacity-40 cursor-pointer"
+                >
+                  Anterior
+                </button>
+                <span className="text-slate-400">
+                  Página {pagina} de {totalPaginas}
+                </span>
+                <button
+                  disabled={pagina >= totalPaginas}
+                  onClick={() => setPagina((p) => p + 1)}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#131C3A] text-slate-200 disabled:opacity-40 cursor-pointer"
+                >
+                  Próxima
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </section>
     </main>
   );
