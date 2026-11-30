@@ -1,5 +1,4 @@
 ﻿import { useState } from 'react';
-import { Link } from 'react-router-dom';
 
 export default function Footer() {
   const [secondaryLogoError, setSecondaryLogoError] = useState(false);
@@ -20,12 +19,6 @@ export default function Footer() {
             <h3 className="text-white font-bold text-base">PixelVault</h3>
           </div>
           <p>Seu próximo nível começa aqui.</p>
-          <div className="flex flex-wrap gap-4 mt-4 text-slate-500">
-            <Link to="/" className="hover:text-slate-300">Privacidade</Link>
-            <Link to="/" className="hover:text-slate-300">Termos de uso</Link>
-            <Link to="/" className="hover:text-slate-300">Trocas e devoluções</Link>
-            <Link to="/admin" className="text-slate-400 hover:text-blue-400 font-medium">Painel Admin</Link>
-          </div>
         </div>
 
         <div>
