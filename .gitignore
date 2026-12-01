@@ -155,3 +155,16 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+cat << 'EOF' >> .gitignore
+
+# Configurações de assistentes de IA
+.agents/
+.claude/
+.cursor/
+.devin/
+backend/.agents/
+backend/.claude/
+backend/.cursor/
+backend/.devin/
+EOF

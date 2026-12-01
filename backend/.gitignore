@@ -1,8 +1,16 @@
+cat << 'EOF' >> .gitignore
+
 # Configurações de assistentes de IA
 .agents/
 .claude/
 .cursor/
 .devin/
+backend/.agents/
+backend/.claude/
+backend/.cursor/
+backend/.devin/
+EOF
+
 
 node_modules
 .env
