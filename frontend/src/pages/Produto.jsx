@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Plus, Star, Check, ShieldCheck, Upload } from 'lucide-react';
+import { Plus, Star, Check, ShieldCheck, Upload, Clock } from 'lucide-react';
 import { apiRequest, getImageUrl } from '../services/api';
 
 export default function Produto({ onAddToCart }) {
@@ -106,7 +106,8 @@ export default function Produto({ onAddToCart }) {
       });
 
       setMensagemAvaliacao(
-        resp.mensagem || 'Avaliação enviada! Ela aparecerá no site assim que for aprovada.'
+        resp.mensagem ||
+          'Avaliação enviada com sucesso! Ela ficou pendente de aprovação do administrador e será exibida assim que aprovada.'
       );
       setRating(0);
       setTitulo('');
@@ -160,9 +161,7 @@ export default function Produto({ onAddToCart }) {
         <span className="text-slate-200">{product.nome}</span>
       </div>
 
-      {/* Seção Principal do Produto */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* Galeria Esquerda */}
         <div className="lg:col-span-6">
           <div className="bg-[#0E1630] border border-slate-800/80 rounded-2xl overflow-hidden aspect-[4/3]">
             <img
@@ -177,7 +176,6 @@ export default function Produto({ onAddToCart }) {
           </p>
         </div>
 
-        {/* Informações e Compra Direita */}
         <div className="lg:col-span-6 flex flex-col justify-center">
           <div>
             <span
@@ -236,7 +234,6 @@ export default function Produto({ onAddToCart }) {
             {emEstoque ? 'Adicionar à Sacola' : 'Produto Indisponível'}
           </button>
 
-          {/* Frete */}
           <div className="mt-6 pt-6 border-t border-slate-800/80">
             <label className="block text-xs text-slate-300 mb-2">Calcule o frete pelo CEP</label>
             <div className="flex gap-2">
@@ -282,11 +279,9 @@ export default function Produto({ onAddToCart }) {
         </div>
       </div>
 
-      {/* Avaliações de Clientes */}
       <section className="mt-16 pt-10 border-t border-slate-800/80">
         <h2 className="text-xl font-bold text-white mb-6">Avaliações de Clientes</h2>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Lista Comentários */}
           <div className="lg:col-span-7 space-y-4">
             {avaliacoesAprovadas.length === 0 ? (
               <div className="bg-[#0E1630] border border-slate-800/80 rounded-xl p-6 text-xs text-slate-400">
@@ -328,14 +323,13 @@ export default function Produto({ onAddToCart }) {
             )}
           </div>
 
-          {/* Formulário Avaliação */}
           <form
             onSubmit={handleEnviarAvaliacao}
             className="lg:col-span-5 bg-[#0E1630] border border-slate-800/80 rounded-xl p-6 h-fit"
           >
             <h3 className="text-base font-bold text-white">Sua opinião importa</h3>
             <p className="text-xs text-slate-400 mt-1">
-              Como foi sua experiência? (A avaliação passa pela aprovação do admin).
+              Como foi sua experiência? Avaliações ficam pendentes até aprovação do administrador.
             </p>
 
             <div className="flex gap-1.5 my-4">
@@ -390,8 +384,15 @@ export default function Produto({ onAddToCart }) {
               </label>
 
               {erroAvaliacao && <p className="text-xs text-rose-400">{erroAvaliacao}</p>}
+
               {mensagemAvaliacao && (
-                <p className="text-xs text-[#34D399]">{mensagemAvaliacao}</p>
+                <div className="p-3 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 flex items-start gap-2">
+                  <Clock className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-xs">Avaliação pendente de aprovação</p>
+                    <p className="text-[11px] mt-0.5">{mensagemAvaliacao}</p>
+                  </div>
+                </div>
               )}
 
               <button
