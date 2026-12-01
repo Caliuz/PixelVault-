@@ -1,5 +1,5 @@
-﻿import { useState } from 'react';
-import { Search, User, ShoppingBag } from 'lucide-react';
+﻿import { useEffect, useState } from 'react';
+import { Search, User, ShoppingBag, Sun, Moon } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 
 export default function Navbar({
@@ -17,6 +17,19 @@ export default function Navbar({
 
   const [mainLogoError, setMainLogoError] = useState(false);
   const [secondaryLogoError, setSecondaryLogoError] = useState(false);
+  const [modoClaro, setModoClaro] = useState(() => {
+    return localStorage.getItem('pixelvault_tema') === 'claro';
+  });
+
+  useEffect(() => {
+    if (modoClaro) {
+      document.body.classList.add('light-theme');
+      localStorage.setItem('pixelvault_tema', 'claro');
+    } else {
+      document.body.classList.remove('light-theme');
+      localStorage.setItem('pixelvault_tema', 'escuro');
+    }
+  }, [modoClaro]);
 
   const storeCategories = [
     'Todos os produtos',
@@ -24,6 +37,8 @@ export default function Navbar({
     'Hardware',
     'Periféricos',
     'Jogos Digitais',
+    'Livros',
+    'Action Figures',
   ];
 
   const adminTabs = [
@@ -99,7 +114,17 @@ export default function Navbar({
           />
         </div>
 
-        <div className="flex items-center gap-6 shrink-0 ml-auto">
+        <div className="flex items-center gap-5 shrink-0 ml-auto">
+          <button
+            type="button"
+            onClick={() => setModoClaro((prev) => !prev)}
+            title={modoClaro ? 'Ativar modo escuro' : 'Ativar modo claro'}
+            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg bg-[#131C3A] border border-slate-700/60 text-slate-200 hover:border-[#0044FF] transition cursor-pointer"
+          >
+            {modoClaro ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            <span>{modoClaro ? 'Escuro' : 'Claro'}</span>
+          </button>
+
           <Link
             to="/conta"
             className="flex items-center gap-2 text-sm text-slate-300 hover:text-white transition"
@@ -152,7 +177,7 @@ export default function Navbar({
             </>
           ) : (
             <>
-              <div className="flex items-center gap-8 shrink-0">
+              <div className="flex items-center gap-6 shrink-0">
                 {storeCategories.map((cat) => (
                   <button
                     key={cat}

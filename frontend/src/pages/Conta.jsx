@@ -3,6 +3,17 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Copy, Check } from 'lucide-react';
 import { apiRequest, getImageUrl } from '../services/api';
 
+const UFS_BRASIL = [
+  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO',
+  'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI',
+  'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
+];
+
+function formatarCep(valor) {
+  const digitos = String(valor || '').replace(/\D/g, '').slice(0, 8);
+  return digitos.replace(/(\d{5})(\d)/, '$1-$2');
+}
+
 export default function Conta() {
   const navigate = useNavigate();
 
@@ -15,6 +26,10 @@ export default function Conta() {
   const [bairro, setBairro] = useState('');
   const [cidade, setCidade] = useState('');
   const [estado, setEstado] = useState('');
+
+  // Alteração segura de senha (Problema 14)
+  const [senhaAtual, setSenhaAtual] = useState('');
+  const [novaSenha, setNovaSenha] = useState('');
 
   const [pedidos, setPedidos] = useState([]);
   const [pagina, setPagina] = useState(1);
@@ -60,18 +75,21 @@ export default function Conta() {
         setPerfil(dadosPerfil);
         setNome(dadosPerfil.nome || '');
         setEmail(dadosPerfil.email || '');
-        setCep(dadosPerfil.cep || '');
+        setCep(formatarCep(dadosPerfil.cep || ''));
         setEndereco(dadosPerfil.endereco || '');
         setNumero(dadosPerfil.numero || '');
         setBairro(dadosPerfil.bairro || '');
         setCidade(dadosPerfil.cidade || '');
-        setEstado(dadosPerfil.estado || '');
+        setEstado((dadosPerfil.estado || '').toUpperCase());
 
         setPedidos(dadosPedidos.pedidos || []);
         setTotalPaginas(dadosPedidos.paginacao?.totalPaginas || 1);
       } catch (err) {
         if (!ativo) return;
-        if ((err.message || '').toLowerCase().includes('token') || (err.message || '').toLowerCase().includes('autorizado')) {
+        if (
+          (err.message || '').toLowerCase().includes('token') ||
+          (err.message || '').toLowerCase().includes('autorizado')
+        ) {
           localStorage.removeItem('pixelvault_token');
           navigate('/login');
         } else {
@@ -92,15 +110,62 @@ export default function Conta() {
     e.preventDefault();
     setMsgPerfil('');
     setErroPerfil('');
+
+    // Validações no front (Problema 3 e Problema 14)
+    if (cep.replace(/\D/g, '').length !== 8) {
+      setErroPerfil('CEP inválido. Informe exatamente 8 números.');
+      return;
+    }
+
+    const numLimpo = String(numero).trim();
+    if (!/^(s\/?n|\d+[A-Za-z]?)$/i.test(numLimpo)) {
+      setErroPerfil('Número inválido. Informe apenas dígitos (ex: 120, 45B ou S/N).');
+      return;
+    }
+
+    if (!UFS_BRASIL.includes(String(estado).toUpperCase())) {
+      setErroPerfil('Selecione uma UF válida.');
+      return;
+    }
+
+    if (novaSenha.trim() !== '') {
+      if (!senhaAtual.trim()) {
+        setErroPerfil('Informe sua senha atual para definir uma nova senha.');
+        return;
+      }
+      if (novaSenha.length < 8 || !/[A-Za-z]/.test(novaSenha) || !/\d/.test(novaSenha)) {
+        setErroPerfil('A nova senha deve ter no mínimo 8 caracteres, incluindo letras e números.');
+        return;
+      }
+    }
+
     setSalvando(true);
 
     try {
+      const payload = {
+        nome,
+        cep: cep.replace(/\D/g, ''),
+        endereco,
+        numero: numLimpo,
+        bairro,
+        cidade,
+        estado: estado.toUpperCase(),
+      };
+
+      if (novaSenha.trim() !== '') {
+        payload.senhaAtual = senhaAtual;
+        payload.senha = novaSenha;
+      }
+
       const resp = await apiRequest('/usuarios/perfil', {
         method: 'PUT',
-        body: { nome, cep, endereco, numero, bairro, cidade, estado },
+        body: payload,
       });
+
       setPerfil(resp.usuario);
       localStorage.setItem('pixelvault_usuario', JSON.stringify(resp.usuario));
+      setSenhaAtual('');
+      setNovaSenha('');
       setMsgPerfil('Dados atualizados com sucesso!');
     } catch (err) {
       setErroPerfil(err.message || 'Erro ao atualizar perfil.');
@@ -157,6 +222,8 @@ export default function Conta() {
             <label className="block text-slate-400 mb-1">Nome completo</label>
             <input
               type="text"
+              required
+              minLength={3}
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-3 py-2 text-white"
@@ -178,8 +245,12 @@ export default function Conta() {
               <label className="block text-slate-400 mb-1">CEP</label>
               <input
                 type="text"
+                required
+                inputMode="numeric"
+                maxLength={9}
+                placeholder="00000-000"
                 value={cep}
-                onChange={(e) => setCep(e.target.value)}
+                onChange={(e) => setCep(formatarCep(e.target.value))}
                 className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-3 py-2 text-white"
               />
             </div>
@@ -187,8 +258,10 @@ export default function Conta() {
               <label className="block text-slate-400 mb-1">Número</label>
               <input
                 type="text"
+                required
+                placeholder="Ex: 120"
                 value={numero}
-                onChange={(e) => setNumero(e.target.value)}
+                onChange={(e) => setNumero(e.target.value.replace(/[^0-9A-Za-z/]/g, '').slice(0, 8))}
                 className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-3 py-2 text-white"
               />
             </div>
@@ -198,6 +271,7 @@ export default function Conta() {
             <label className="block text-slate-400 mb-1">Endereço</label>
             <input
               type="text"
+              required
               value={endereco}
               onChange={(e) => setEndereco(e.target.value)}
               className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-3 py-2 text-white"
@@ -209,6 +283,7 @@ export default function Conta() {
               <label className="block text-slate-400 mb-1">Bairro</label>
               <input
                 type="text"
+                required
                 value={bairro}
                 onChange={(e) => setBairro(e.target.value)}
                 className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-3 py-2 text-white"
@@ -218,6 +293,7 @@ export default function Conta() {
               <label className="block text-slate-400 mb-1">Cidade</label>
               <input
                 type="text"
+                required
                 value={cidade}
                 onChange={(e) => setCidade(e.target.value)}
                 className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-3 py-2 text-white"
@@ -225,12 +301,44 @@ export default function Conta() {
             </div>
             <div>
               <label className="block text-slate-400 mb-1">UF</label>
-              <input
-                type="text"
-                maxLength={2}
+              <select
+                required
                 value={estado}
                 onChange={(e) => setEstado(e.target.value)}
-                className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-3 py-2 text-white uppercase"
+                className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-2 py-2 text-white"
+              >
+                <option value="">UF</option>
+                {UFS_BRASIL.map((uf) => (
+                  <option key={uf} value={uf}>
+                    {uf}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-800/80 space-y-2">
+            <p className="text-[11px] font-semibold text-slate-300">
+              Alterar senha <span className="text-slate-500 font-normal">(opcional)</span>
+            </p>
+            <div>
+              <label className="block text-slate-400 mb-1">Senha atual</label>
+              <input
+                type="password"
+                value={senhaAtual}
+                onChange={(e) => setSenhaAtual(e.target.value)}
+                placeholder=" Necessária se for trocar a senha"
+                className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-3 py-2 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-400 mb-1">Nova senha</label>
+              <input
+                type="password"
+                value={novaSenha}
+                onChange={(e) => setNovaSenha(e.target.value)}
+                placeholder="Mín. 8 caracteres (letras e números)"
+                className="w-full bg-[#131C3A] border border-slate-700/70 rounded-lg px-3 py-2 text-white"
               />
             </div>
           </div>
@@ -305,7 +413,10 @@ export default function Conta() {
                         {pedido.status}
                       </span>
                       <div className="text-sm font-bold text-white mt-2">
-                        R$ {Number(pedido.valor_total || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        R${' '}
+                        {Number(pedido.valor_total || 0).toLocaleString('pt-BR', {
+                          minimumFractionDigits: 2,
+                        })}
                       </div>
                     </div>
                   </div>

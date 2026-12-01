@@ -39,7 +39,7 @@ export const adminService = {
 
     for (const p of pedidos) {
       const dataStr = new Date(p.criado_em).toLocaleDateString('pt-BR');
-      const nomesItens = p.itens.map((i) => `${i.quantidade}x ${i.produto.nome}`).join(', ');
+      const nomesItens = p.itens.map((i: any) => `${i.quantidade}x ${i.produto.nome}`).join(', ');
       doc
         .fontSize(10)
         .text(

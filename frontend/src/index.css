@@ -5,5 +5,78 @@
     background-color: #070B19;
     color: #F8FAFC;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
+}
+
+/* Modo Claro — aplica em toda a página */
+body.light-theme {
+  background-color: #F1F5F9;
+  color: #0F172A;
+}
+
+body.light-theme header,
+body.light-theme nav,
+body.light-theme footer {
+  background-color: #FFFFFF;
+  color: #0F172A;
+  border-color: #E2E8F0;
+}
+
+/* Cards e containers escuros -> superfícies claras limpas */
+body.light-theme main div,
+body.light-theme main section,
+body.light-theme main article,
+body.light-theme main form,
+body.light-theme main aside {
+  border-color: #E2E8F0;
+}
+
+body.light-theme [class*="bg-[#070B19]"],
+body.light-theme [class*="bg-[#090E20]"],
+body.light-theme [class*="bg-[#0B1126]"] {
+  background-color: #F8FAFC;
+  color: #0F172A;
+}
+
+body.light-theme [class*="bg-[#0E1630]"] {
+  background-color: #FFFFFF;
+  color: #0F172A;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+body.light-theme [class*="bg-[#131C3A]"],
+body.light-theme [class*="bg-[#162144]"] {
+  background-color: #F1F5F9;
+  color: #0F172A;
+  border-color: #CBD5E1;
+}
+
+/* Textos claros viram escuros apenas onde não estão dentro de botões coloridos */
+body.light-theme .text-white:not(button):not(a[class*="bg-"]) {
+  color: #0F172A;
+}
+
+body.light-theme .text-slate-100,
+body.light-theme .text-slate-200,
+body.light-theme .text-slate-300 {
+  color: #1E293B;
+}
+
+body.light-theme .text-slate-400,
+body.light-theme .text-slate-500 {
+  color: #475569;
+}
+
+body.light-theme input,
+body.light-theme select,
+body.light-theme textarea {
+  background-color: #F8FAFC;
+  color: #0F172A;
+  border-color: #CBD5E1;
+}
+
+body.light-theme input::placeholder,
+body.light-theme textarea::placeholder {
+  color: #64748B;
 }

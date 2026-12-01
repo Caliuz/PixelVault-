@@ -17,6 +17,8 @@ enum CategoriaProduto {
   hardware
   periferico
   jogo_digital
+  livro
+  action_figure
 }
 
 enum TipoEntrega {

@@ -42,7 +42,7 @@ export const adminRepository = {
     };
   },
 
-  buscarPedidosRelatorio() {
+  async buscarPedidosRelatorio() {
     return prisma.pedido.findMany({
       orderBy: { criado_em: 'desc' },
       take: 100,
